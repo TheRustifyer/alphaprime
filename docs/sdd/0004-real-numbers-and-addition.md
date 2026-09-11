@@ -3,24 +3,28 @@
 - Status: Baselined; implementation pending human authoring and AI review
 - Design principles: [AlphaPrime design principles](../design/PRINCIPLES.md)
 - Related concepts: [Real numbers](../conceptual/numbers/reals.md), [Addition](../conceptual/arithmetic/addition.md)
-- Governing ADRs: [ADR-0005](../adr/0005-concrete-domains-before-extracted-structures.md), [ADR-0006](../adr/0006-const-execution-beside-semantic-traits.md)
+- Governing ADRs: [ADR-0005](../adr/0005-concrete-domains-before-extracted-structures.md), [ADR-0006](../adr/0006-const-execution-beside-semantic-traits.md), [ADR-0008](../adr/0008-set-contracts-and-representation-parametric-values.md)
 
 ## Intent
 
-Implement `Number`, the mathematical domain `Reals`, one concrete real
-representation and addition, while exposing the abstract algebraic structure of
-real addition independently from storage bytes.
+Implement `Number`, the mathematical domain `Reals`, the contracts of its
+relevant subsets and one addition operation, while keeping mathematical domains
+independent from storage representations.
 
 ## Decisions
 
-- `Reals` denotes the full mathematical set `R`.
-- `Real<R>` is a real value backed by a pluggable representation `R`.
-- `Real64` is the first representation: finite IEEE-754 binary64 values only.
+- `Reals` denotes the full mathematical set `R` and has no canonical
+  representation.
+- `Naturals`, `Integers`, `Rationals` and `Irrationals` are distinct set
+  contracts with explicit subset/embedding relationships.
+- A concrete value/model may be parameterized by a representation, but no
+  `Real64` type is selected as the public realization of `R`.
 - `RealAddition` is the abstract internal operation `R x R -> R`.
 - `RealAdditiveGroup` records that abstract real addition forms an abelian group.
-- `Real64Addition` is a partial, rounded realization of `RealAddition`.
-- `Real64Addition` has a const-evaluable inherent API because stable Rust trait
-  methods are not const.
+- A concrete-model addition may be partial or approximate and must declare its
+  own realization semantics.
+- Concrete operations have const-evaluable inherent APIs where stable Rust
+  permits it; semantic traits remain separate from execution details.
 - No `std::ops::Add` implementation is part of this iteration.
 
 ## Model
@@ -30,45 +34,52 @@ classDiagram
     class Reals {
       mathematical set R
     }
-    class Real~Representation~
-    class Real64
+    class Natural
+    class Integer
+    class Rational
+    class Irrational
+    class RealValue~Representation~
     class RealAddition {
       R x R -> R
     }
     class RealAdditiveGroup
-    class Real64Addition {
-      partial
-      rounded
-      const-evaluable
+    class ModelAddition {
+      model-specific
+      const-evaluable when possible
     }
 
-    Real~Representation~ --> Reals : element of
-    Real64 --|> Real~Representation~ : alias
+    Natural --> Reals : subset / embedding
+    Integer --> Reals : subset / embedding
+    Rational --> Reals : subset / embedding
+    Irrational --> Reals : subset
+    RealValue~Representation~ --> Reals : concrete model
     RealAdditiveGroup --> Reals : carrier
     RealAdditiveGroup --> RealAddition : operation
-    Real64Addition --> RealAddition : realizes
+    ModelAddition --> RealAddition : may realize
 ```
 
 ## Operation contract
 
-| Property | Abstract `RealAddition` | `Real64Addition` realization |
+| Property | Abstract `RealAddition` | Concrete-model realization |
 | --- | --- | --- |
-| Domain | `R x R` | `Real64 x Real64` |
-| Codomain | `R` | `Result<Real64, RepresentationOverflow>` |
-| Closed | Yes | Value is a `Real64` on success |
-| Total | Yes | No; finite storage can overflow |
-| Exact | Yes | No; rounded to binary64 |
+| Domain | `R x R` | concrete model × concrete model |
+| Codomain | `R` | model-specific value or typed failure |
+| Closed | Yes | Model-specific; must be declared |
+| Total | Yes | Model-specific; failures are typed |
+| Exact | Yes | Exact, symbolic or approximate; must be declared |
 | Associative | Yes | Not generally |
-| Commutative | Yes | Yes for accepted finite operands |
-| Identity | Real zero | Both binary64 signed-zero encodings compare as zero |
+| Commutative | Yes | Model-specific; must be declared |
+| Identity | Real zero | Model-specific zero value when available |
 
 The realization does not inherit algebraic laws merely because it implements an
 abstract operation. Law preservation must be declared and tested separately.
 
 ## Compile-time contract
 
-- Non-real binary64 states are rejected by a `const fn` constructor.
-- Addition of compile-time `Real64` values is const-evaluable.
+- Invalid representation states are rejected by a `const fn` constructor when
+  the representation requires one.
+- Addition of compile-time values is const-evaluable when the chosen model
+  supports it.
 - Incompatible operand types have no applicable operation and fail to compile.
 - Runtime values use the same const-capable checked functions; there is no
   separate unchecked semantic path.
@@ -76,13 +87,17 @@ abstract operation. Law preservation must be declared and tested separately.
 
 ## Acceptance
 
-- `Number` associates a value with its mathematical set and representation.
-- `RealRepresentation` permits future exact, symbolic and approximate models.
-- `Real64` cannot contain NaN or infinity.
+- `Number` associates a value with its mathematical set and, when needed, a
+  representation/model contract.
+- Representation contracts permit future exact, symbolic and approximate
+  models without redefining `Reals`.
+- No representation may silently admit NaN or infinity as members of `Reals`.
+- Infinity belongs to a future explicitly specified extended-real domain.
 - Abstract closure and abelian-group laws are visible in the type model.
 - The concrete realization declares totality and exactness.
-- Tests include construction, const evaluation, overflow, abstract structure,
-  identity, commutativity and an IEEE-754 associativity counterexample.
+- Tests include domain/subset contracts, construction, const evaluation,
+  representation failures, abstract structure, identity, commutativity and
+  model-specific law counterexamples.
 - Conceptual and technical documents contain diagrams and link back here.
 
 ## Collaboration protocol

@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-09-08
+- Representation clauses refined by [ADR-0008](0008-set-contracts-and-representation-parametric-values.md).
 
 ## Context
 
@@ -109,4 +110,3 @@ static relationships and is not appropriate for opaque validated values.
 
 Rejected because every new mathematical domain or representation would require
 editing a closed dispatch point, contrary to AlphaPrime's extensibility rule.
-
