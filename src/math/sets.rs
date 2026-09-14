@@ -1,34 +1,46 @@
-/// Represents a mathematical set.
-/// 
-/// A set is a collection of distinct objects, considered as an object in its own right. Sets are fundamental objects in mathematics.
-/// A set can contain any type of elements, and the order of elements does not matter. Sets can be finite or infinite,
-/// and they can be defined by listing their elements or by specifying a property that their elements must satisfy.
-/// 
-/// A set has no order in which elements are listed.
+/// Contract implemented by a mathematical set.
+///
+/// `Set` identifies the domain itself. It does not identify a representation,
+/// an element type or an operation. Membership, inclusion and algebraic laws
+/// remain separate contracts so that one domain can admit several models.
 pub trait Set {}
 
-/// A general purpose contract for any kind of number type.
-/// 
-/// Numbers are mathematical objects used to count, measure, and label.
-/// They can be classified into different types, such as natural numbers, integers, rational numbers, real numbers, and complex numbers.
-pub trait Number {}
-
-/// The set of complex numbers, denoted by ℂ, is a fundamental mathematical concept that includes all the numbers that can be expressed in the form a + bi, where a and b are real numbers and i is the imaginary unit.
+/// Set contract for the complex numbers, denoted by ℂ.
+///
+/// An element of ℂ has the form `a + bi`, where `a` and `b` are real numbers
+/// and `i² = -1`. ℂ contains an embedded copy of ℝ but has no compatible total
+/// order extending the usual order on ℝ.
 pub trait Complex: Set {}
 
-/// The set of real numbers, denoted by ℝ, is a fundamental mathematical concept that includes all the numbers that can be represented on the number line. 
+/// Set contract for the real numbers, denoted by ℝ.
+///
+/// ℝ is the complete ordered field represented abstractly by the number line.
+/// Its concrete values may be exact, symbolic, bounded or approximate models;
+/// this contract does not choose one representation.
 pub trait Reals: Set {}
 
-/// The set of irrational numbers, denoted by ℝ \ ℚ or I, is a fundamental mathematical concept that includes all the real numbers that cannot be expressed as a fraction of two integers.
+/// Set contract for the irrational numbers, denoted by ℝ ∖ ℚ.
+///
+/// These are real numbers that cannot be written as a quotient of two
+/// integers. Irrationals are a valid subset contract, but they are not closed
+/// under ordinary addition or multiplication and therefore do not form the
+/// usual additive or multiplicative algebraic structures by themselves.
 pub trait Irrationals: Set {}
 
-/// The set of rational numbers, denoted by ℚ, is a fundamental mathematical concept that includes all the numbers that can be expressed as a fraction of two integers.
-/// 
-/// Denoted by ℝ \ ℚ
+/// Set contract for the rational numbers, denoted by ℚ.
+///
+/// A rational number is expressible as `p / q`, with `p` and `q` integers and
+/// `q ≠ 0`. ℚ is a subset of ℝ and is closed under addition and multiplication.
 pub trait Rationals: Set {}
 
-/// The set of integers, denoted by ℤ, is a fundamental mathematical concept that includes all the whole numbers and their negatives.
+/// Set contract for the integers, denoted by ℤ.
+///
+/// ℤ contains `..., -2, -1, 0, 1, 2, ...` and is a subset of ℚ and ℝ.
 pub trait Integers: Set {}
 
-/// The set of natural numbers, denoted by ℕ, is a fundamental mathematical concept that includes all the positive whole numbers starting from 1 (or 0, depending on the definition).
+/// Set contract for the natural numbers, denoted by ℕ.
+///
+/// AlphaPrime must choose one convention for zero before exposing the
+/// additive identity. The intended default is ℕ₀ = `{0, 1, 2, ...}`; positive
+/// naturals should be a separate contract if they are needed.
 pub trait Naturals: Set {}
